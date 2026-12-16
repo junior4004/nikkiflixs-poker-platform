@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkmate — Nikkiflixs</title><link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0b0b10;color:#f5eeda}
+.wrap{max-width:560px;margin:auto;padding:16px}h1{color:#f2c94c;margin:8px 0}
+.card{background:#171722;border:1px solid #f2c94c55;border-radius:16px;padding:16px;margin:12px 0}
+input,textarea{width:100%;padding:14px;margin:6px 0;border-radius:10px;border:1px solid #555;background:#0b0b10;color:#fff;font-size:17px}
+button{width:100%;padding:16px;margin:6px 0;border:0;border-radius:12px;background:#f2c94c;color:#111;font-size:18px;font-weight:700}
+button.alt{background:#2a2a3a;color:#f5eeda}.row{display:flex;gap:8px}.row button{flex:1}
+#log div{padding:10px;margin:8px 0;border-radius:12px;background:#222233;white-space:pre-wrap}
+#log .me{background:#3a2f10}.small{font-size:14px;opacity:.85}.hide{display:none}
+video{width:100%;border-radius:12px;background:#000}
+</style></head><body><div class="wrap">
+<h1>♞ Checkmate</h1><p class="small">Created by Jerry Tuter. One brain, trained by Jerry. Tell him what you need.</p>
+<div id="gate" class="card"><h2>Enter your code</h2>
+<input id="name" placeholder="Your name"><input id="screen" placeholder="Screen name">
+<input id="code" placeholder="Code from Jerry (CM-XXXXXX-XXXXXX)">
+<button onclick="redeem()">Get in</button>
+<button class="alt" onclick="login()">I already used my code — log back in</button>
+<p id="gateMsg" class="small"></p></div>
+<div id="app" class="hide">
+<div class="card"><b id="who"></b><p id="engine" class="small"></p>
+<h2>Start here</h2>
+<button onclick="starter('Help me write an email. Ask me who it is to and what I want to say.')">✉️ Write my email</button>
+<button onclick="starter('Help me clean my email. Count it by sender and type first, show me the list and counts, delete nothing until I approve.')">🧹 Clean my email</button>
+<button onclick="starter('Help me organize my phone. Show me the plan first, delete or move nothing until I approve.')">📱 Organize my phone</button>
+<button onclick="starter('I have a question. Answer plain and straight, search if facts can change, never guess.')">❓ Answer a question</button>
+<button onclick="starter('Remind me about something. Ask me what and exactly when, confirm date and time back before setting it.')">⏰ Remind me</button>
+<div id="log"></div>
+<textarea id="job" rows="3" placeholder="Tell Checkmate what you need…"></textarea>
+<button onclick="ask()">Send</button>
+<div class="row"><button class="alt" id="talkBtn" onclick="talk()">🎙 Live talk</button>
+<button class="alt" onclick="share()">🖥 Share my screen</button></div>
+<button class="alt hide" id="stopShare" onclick="stopShare()">Stop sharing</button>
+<video id="screenVid" class="hide" autoplay muted playsinline></video>
+<p class="small">Screen share only starts when you tap it and approve it. Checkmate never watches without you starting it. Android may limit screen share in some browsers — if it blocks, he will say so plainly.</p></div>
+<div id="admin" class="card hide"><h2>Jerry admin</h2>
+<h3>Make a friend code</h3>
+<input id="aName" placeholder="Friend name"><input id="aScreen" placeholder="Their screen name">
+<input id="aDesc" placeholder="Description (example: free friend tester)">
+<input id="aEnt" placeholder="Entitlement" value="friend tester">
+<label class="small"><input type="checkbox" id="aTeacher" style="width:auto"> Teacher Mode (only 5 friends Jerry picks — he asks them to show him when he doesn't know yet)</label>
+<button onclick="makeCode()">Make code</button><p id="newCode" class="small"></p>
+<h3>People</h3><button class="alt" onclick="users()">Show people</button><div id="people" class="small"></div>
+<h3>Server settings — engine key</h3>
+<p class="small">Jerry only. Paste the Gemini key here once. It saves in server settings, never shows again, never goes in chat.</p>
+<input id="key" type="password" placeholder="Paste key here" autocomplete="off">
+<button onclick="saveKey()">Save key</button><p id="keyMsg" class="small"></p></div>
+</div></div>
+<script>
+let tok=localStorage.getItem("cm-token")||"",role="";
+async function api(p,b){let r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json","X-Session":tok},body:JSON.stringify(b||{})});return r.json()}
+function add(c,t){let d=document.createElement("div");d.className=c;d.textContent=t;log.appendChild(d);d.scrollIntoView()}
+async function enter(d){if(!d.ok){gateMsg.textContent=d.message||d.error;return}tok=d.token;role=d.role;localStorage.setItem("cm-token",tok);
+gate.classList.add("hide");app.classList.remove("hide");who.textContent="Signed in: "+d.screen+" ("+d.role+")";
+if(role==="owner")admin.classList.remove("hide");let m=await api("/api/me");
+engine.textContent=m.engine_connected?"Engine connected — Checkmate answers live.":"Engine key not in server settings yet — questions save to his queue, no faked answers.";
+add("him","I'm Checkmate. Tell me what you need.")}
+async function redeem(){enter(await api("/api/redeem",{name:name.value,screen:screen.value,code:code.value}))}
+async function login(){enter(await api("/api/login",{screen:screen.value,code:code.value}))}
+function starter(t){job.value=t;ask()}
+async function ask(){let j=job.value.trim();if(!j)return;add("me",j);job.value="";add("him","Thinking…");
+let d=await api("/api/ask",{job:j});log.lastChild.textContent=d.message||d.error;speak(d.message||"")}
+async function makeCode(){let d=await api("/api/admin/code",{name:aName.value,screen:aScreen.value,description:aDesc.value,entitlement:aEnt.value,teacher:aTeacher.checked});
+newCode.textContent=d.ok?("Code for "+d.name+" ("+d.screen+"): "+d.code+" — send only this code to them."):(d.message||d.error)}
+async function users(){let d=await api("/api/admin/users");people.innerHTML="";
+(d.users||[]).forEach(u=>{let p=document.createElement("p");p.textContent=u.screen+" — "+u.role+" — "+u.entitlement+(u.blocked?" BLOCKED":"")+(u.cancelled?" CANCELLED":"");
+let b=document.createElement("button");b.textContent=u.blocked||u.cancelled?"Unblock "+u.screen:"Block "+u.screen;
+b.onclick=async()=>{await api(u.blocked||u.cancelled?"/api/admin/unblock":"/api/admin/block",{screen:u.screen});users()};
+people.append(p,b)})}
+async function saveKey(){let d=await api("/api/settings/key",{key:key.value});key.value="";
+keyMsg.textContent=d.ok?"Key saved. Engine connected. Ask Checkmate something to test.":d.error;
+if(d.ok)engine.textContent="Engine connected — Checkmate answers live."}
+let rec=null,talking=false;
+function speak(t){if(!talking||!t)return;speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0,600)))}
+function talk(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){add("him","Live talk voice input is not supported in this browser. Type to me, or try Chrome.");return}
+if(talking){talking=false;rec&&rec.stop();speechSynthesis.cancel();talkBtn.textContent="🎙 Live talk";return}
+talking=true;talkBtn.textContent="⏹ Stop talk";rec=new SR();rec.lang="en-US";rec.interimResults=false;
+rec.onresult=e=>{let t=e.results[0][0].transcript;
+if(/^(stop|shut up|be quiet)/i.test(t)){talking=false;speechSynthesis.cancel();talkBtn.textContent="🎙 Live talk";return}
+job.value=t;ask()};rec.onend=()=>{if(talking)try{rec.start()}catch(e){}};rec.start()}
+let stream=null;
+async function share(){if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+add("him","Screen share is blocked in this browser. On Android Chrome it may need the app installed / a newer Chrome. I cannot see your screen until share starts.");return}
+try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+screenVid.srcObject=stream;screenVid.classList.remove("hide");stopShare.classList.remove("hide");
+add("him","I can see the screen you shared. Tell me what to look at. Tap Stop sharing anytime.");
+stream.getVideoTracks()[0].onended=stopShareFn}catch(e){add("him","Screen share did not start: "+e.name)}}
+function stopShareFn(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;screenVid.classList.add("hide");stopShare.classList.add("hide")}
+function stopShare(){stopShareFn();add("him","Screen share stopped. I cannot see your screen now.")}
+if(tok){api("/api/me").then(m=>{if(m.ok){role=m.role;gate.classList.add("hide");app.classList.remove("hide");
+who.textContent="Signed in: "+m.screen+" ("+m.role+")";if(role==="owner")admin.classList.remove("hide");
+engine.textContent=m.engine_connected?"Engine connected — Checkmate answers live.":"Engine key not in server settings yet."}})}
+</script></body></html>
