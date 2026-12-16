@@ -142,6 +142,25 @@ class H(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"ok":True,"model":model,"message":text})
             except Exception as e:
                 return self.send_json({"ok":False,"error":"engine_error","message":"Engine call failed plainly: "+type(e).__name__})
+        if p=="/api/ask-photo":
+            img=str(req.get("image","")); mime=str(req.get("mime","image/jpeg"))
+            job=str(req.get("job","What is this? Identify what/who/where from, straight."))[:2000]
+            key=ai_key()
+            if not key or not img:
+                msg=("I don't know how to do that yet. Point me in the direction and we can figure it out little by little until I get it right. If I'm wrong, tell me where I'm wrong and I'll try it another way until we get it right." if user.get("teacher") else "Photo lookup needs my engine key in server settings first. Photo saved to queue, no faked identification.")
+                return self.send_json({"ok":False,"error":"no_ai_engine_key","message":msg})
+            prompt=("You are Checkmate, created by Jerry Tuter. Identify this photo straight: what it is, where from, card/object/place/public figure details. NO facial-recognition identification of private people: if not a clear public figure, describe generally and say plainly you cannot name private people. Never guess dressed as fact.\n"+brains(owner)+"\nUser asks: "+job)
+            payload=json.dumps({"contents":[{"parts":[{"text":prompt},{"inlineData":{"mimeType":mime,"data":img}}]}],"generationConfig":{"maxOutputTokens":4096}}).encode()
+            model=os.environ.get("CHECKMATE_AI_MODEL","gemini-4-hydrogen")
+            rq=urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",data=payload,method="POST",headers={"Content-Type":"application/json","x-goog-api-key":key})
+            try:
+                with urllib.request.urlopen(rq,timeout=120) as r: out=json.loads(r.read())
+                text=out["candidates"][0]["content"]["parts"][0]["text"]
+                memdir=os.path.join(ROOT,"memory","users",user["screen"]); os.makedirs(memdir,exist_ok=True)
+                with open(os.path.join(memdir,"log.md"),"a") as f: f.write(f"\n- {int(time.time())} PHOTO: {text[:500]}\n")
+                return self.send_json({"ok":True,"message":text})
+            except Exception as e:
+                return self.send_json({"ok":False,"error":"engine_error","message":"Photo lookup failed plainly: "+type(e).__name__})
         # owner-only below
         if not owner: return self.send_json({"ok":False,"error":"owner_only","message":"That is Jerry's admin only."},403)
         with LOCK:

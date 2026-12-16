@@ -35,6 +35,10 @@ video{width:100%;border-radius:12px;background:#000}
 <button class="alt hide" id="stopShare" onclick="stopShare()">Stop sharing</button>
 <video id="screenVid" class="hide" autoplay muted playsinline></video>
 <p class="small">Screen share only starts when you tap it and approve it. Checkmate never watches without you starting it. Android may limit screen share in some browsers — if it blocks, he will say so plainly.</p></div>
+<div class="card"><h3>Photo lookup</h3><p class="small">Snap or send a photo — Checkmate identifies what/where it is. He cannot name private people from faces; public figures, cards, objects, places fine.</p>
+<input type="file" id="photoIn" accept="image/*" capture="environment"><button class="alt" onclick="photoLookup()">Look it up</button></div>
+<div class="card"><h3>Phone number lookup</h3><p class="small">Public info only: business, spam/scam reports, carrier/area. No private personal data, no paid sites.</p>
+<input id="phoneIn" placeholder="Phone number"><button class="alt" onclick="job.value='Look up this phone number from public information only. Tell me business/public listing, spam or scam reports, carrier and area. No private personal data. Say plainly what is public and what is not found: '+phoneIn.value;ask()">Look up number</button></div>
 <div class="card"><h3>Wake-word greeting</h3><p class="small">What Checkmate says when you say "Checkmate". Pick one or type your own. Saved for you.</p>
 <select id="wakePreset" onchange="wakeGreet.value=this.value"><option>Yeah, what do you need?</option><option>How can I help you?</option><option>I'm here. What are we doing?</option><option>Talk to me.</option><option>Ready when you are.</option></select>
 <input id="wakeGreet" placeholder="Type your own greeting" value="Yeah, what do you need?">
@@ -105,6 +109,10 @@ wakeRec.onerror=()=>{if(wakeOn)setTimeout(()=>{try{wakeRec.start()}catch(e){}},8
 try{wakeRec.start()}catch(e){}}
 async function saveWake(){let d=await api("/api/settings/wake",{greeting:wakeGreet.value});localStorage.setItem("cm-wake",wakeGreet.value);wakeMsg.textContent=d.ok?"Saved. Say Checkmate and he'll say that.":(d.message||d.error)}
 wakeGreet.value=localStorage.getItem("cm-wake")||wakeGreet.value;
+async function photoLookup(){let f=photoIn.files[0];if(!f){add("him","Pick or snap a photo first.");return}
+add("me","[photo] "+f.name);add("him","Looking…");let r=new FileReader();
+r.onload=async()=>{let b64=r.result.split(",")[1];let d=await api("/api/ask-photo",{image:b64,mime:f.type,job:job.value||"What is this? Identify what/who/where from, straight."});
+log.lastChild.textContent=d.message||d.error;speak(d.message||"")};r.readAsDataURL(f)}
 let stream=null;
 async function share(){if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
 add("him","Screen share is blocked in this browser. On Android Chrome it may need the app installed / a newer Chrome. I cannot see your screen until share starts.");return}
