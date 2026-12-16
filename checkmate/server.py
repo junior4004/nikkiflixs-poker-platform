@@ -64,7 +64,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if not user or user.get("blocked") or user.get("cancelled"): return None,None,s
         return sess,user,s
     def do_GET(self):
-        if self.path=="/health": return self.send_json({"ok":True,"service":"checkmate","engine_connected":bool(ai_key()),"wake_greeting":user.get("wake_greeting","")})
+        if self.path=="/health": return self.send_json({"ok":True,"service":"checkmate","engine_connected":bool(ai_key())})
         if self.path in ("/","/settings","/admin"): self.path="/index.html"
         # never serve private/data/memory over HTTP
         if self.path.startswith(("/data","/memory","/brains/owner-private")):
