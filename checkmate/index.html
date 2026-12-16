@@ -30,7 +30,7 @@ video{width:100%;border-radius:12px;background:#000}
 <div id="log"></div>
 <textarea id="job" rows="3" placeholder="Tell Checkmate what you need…"></textarea>
 <button onclick="ask()">Send</button>
-<div class="row"><button class="alt" id="talkBtn" onclick="talk()">🎙 Live talk</button>
+<div class="row"><button class="alt" id="talkBtn" onclick="talk()">🎙 Live talk</button><button class="alt" id="wakeBtn" onclick="wake()">👂 Wake word: say Checkmate</button>
 <button class="alt" onclick="share()">🖥 Share my screen</button></div>
 <button class="alt hide" id="stopShare" onclick="stopShare()">Stop sharing</button>
 <video id="screenVid" class="hide" autoplay muted playsinline></video>
@@ -82,6 +82,23 @@ talking=true;talkBtn.textContent="⏹ Stop talk";rec=new SR();rec.lang="en-US";r
 rec.onresult=e=>{let t=e.results[0][0].transcript;
 if(/^(stop|shut up|be quiet)/i.test(t)){talking=false;speechSynthesis.cancel();talkBtn.textContent="🎙 Live talk";return}
 job.value=t;ask()};rec.onend=()=>{if(talking)try{rec.start()}catch(e){}};rec.start()}
+
+let wakeOn=false,wakeRec=null,awake=false;
+function wake(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){add("him","Wake word voice listening is not supported in this browser. Try Chrome, or type to me.");return}
+if(wakeOn){wakeOn=false;awake=false;wakeRec&&wakeRec.stop();speechSynthesis.cancel();wakeBtn.textContent="👂 Wake word: say Checkmate";return}
+wakeOn=true;wakeBtn.textContent="⏹ Wake word ON — say Checkmate";
+add("him","Wake word on. Say Checkmate and I'll answer. Honest limit: this works while the app is open in front of you — Android won't let a web app listen in the background like Hey Google. Say stop or shut up and I go silent.");
+wakeRec=new SR();wakeRec.lang="en-US";wakeRec.continuous=true;wakeRec.interimResults=false;
+wakeRec.onresult=e=>{let t=e.results[e.results.length-1][0].transcript.trim();
+if(/^(stop|shut up|be quiet)/i.test(t)){speechSynthesis.cancel();awake=false;return}
+if(!awake&&/checkmate/i.test(t)){awake=true;let rest=t.replace(/.*checkmate/i,"").trim();
+let line="Yeah, what do you need?";add("him",line);talking=true;speak(line);
+if(rest.length>3){job.value=rest;ask();awake=false}return}
+if(awake){awake=false;job.value=t;ask()}};
+wakeRec.onend=()=>{if(wakeOn)try{wakeRec.start()}catch(e){}};
+wakeRec.onerror=()=>{if(wakeOn)setTimeout(()=>{try{wakeRec.start()}catch(e){}},800)};
+try{wakeRec.start()}catch(e){}}
 let stream=null;
 async function share(){if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
 add("him","Screen share is blocked in this browser. On Android Chrome it may need the app installed / a newer Chrome. I cannot see your screen until share starts.");return}
