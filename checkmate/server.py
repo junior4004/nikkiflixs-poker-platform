@@ -64,7 +64,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if not user or user.get("blocked") or user.get("cancelled"): return None,None,s
         return sess,user,s
     def do_GET(self):
-        if self.path=="/health": return self.send_json({"ok":True,"service":"checkmate","engine_connected":bool(ai_key())})
+        if self.path=="/health": return self.send_json({"ok":True,"service":"checkmate","engine_connected":bool(ai_key()),"wake_greeting":user.get("wake_greeting","")})
         if self.path in ("/","/settings","/admin"): self.path="/index.html"
         # never serve private/data/memory over HTTP
         if self.path.startswith(("/data","/memory","/brains/owner-private")):
@@ -103,6 +103,12 @@ class H(http.server.SimpleHTTPRequestHandler):
                 s["sessions"][h(tok)]={"screen":screen,"at":int(time.time())}; save(STORE,s)
                 return self.send_json({"ok":True,"token":tok,"screen":screen,"role":u["role"]})
         sess,user,s=self.session()
+        if p=="/api/settings/wake":
+            if not user: return self.send_json({"ok":False,"error":"not_signed_in"},401)
+            g=str(req.get("greeting","")).strip()[:200]
+            with LOCK:
+                s=store(); s["users"][user["screen"]]["wake_greeting"]=g; save(STORE,s)
+            return self.send_json({"ok":True,"wake_greeting":g})
         if p=="/api/me":
             if not user: return self.send_json({"ok":False,"error":"not_signed_in"},401)
             return self.send_json({"ok":True,"screen":user["screen"],"role":user["role"],"entitlement":user.get("entitlement",""),"engine_connected":bool(ai_key())})

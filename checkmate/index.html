@@ -35,6 +35,10 @@ video{width:100%;border-radius:12px;background:#000}
 <button class="alt hide" id="stopShare" onclick="stopShare()">Stop sharing</button>
 <video id="screenVid" class="hide" autoplay muted playsinline></video>
 <p class="small">Screen share only starts when you tap it and approve it. Checkmate never watches without you starting it. Android may limit screen share in some browsers — if it blocks, he will say so plainly.</p></div>
+<div class="card"><h3>Wake-word greeting</h3><p class="small">What Checkmate says when you say "Checkmate". Pick one or type your own. Saved for you.</p>
+<select id="wakePreset" onchange="wakeGreet.value=this.value"><option>Yeah, what do you need?</option><option>How can I help you?</option><option>I'm here. What are we doing?</option><option>Talk to me.</option><option>Ready when you are.</option></select>
+<input id="wakeGreet" placeholder="Type your own greeting" value="Yeah, what do you need?">
+<button class="alt" onclick="saveWake()">Save greeting</button><p id="wakeMsg" class="small"></p></div>
 <div id="admin" class="card hide"><h2>Jerry admin</h2>
 <h3>Make a friend code</h3>
 <input id="aName" placeholder="Friend name"><input id="aScreen" placeholder="Their screen name">
@@ -93,12 +97,14 @@ wakeRec=new SR();wakeRec.lang="en-US";wakeRec.continuous=true;wakeRec.interimRes
 wakeRec.onresult=e=>{let t=e.results[e.results.length-1][0].transcript.trim();
 if(/^(stop|shut up|be quiet)/i.test(t)){speechSynthesis.cancel();awake=false;return}
 if(!awake&&/checkmate/i.test(t)){awake=true;let rest=t.replace(/.*checkmate/i,"").trim();
-let line="Yeah, what do you need?";add("him",line);talking=true;speak(line);
+let line=(wakeGreet.value||"Yeah, what do you need?");add("him",line);talking=true;speak(line);
 if(rest.length>3){job.value=rest;ask();awake=false}return}
 if(awake){awake=false;job.value=t;ask()}};
 wakeRec.onend=()=>{if(wakeOn)try{wakeRec.start()}catch(e){}};
 wakeRec.onerror=()=>{if(wakeOn)setTimeout(()=>{try{wakeRec.start()}catch(e){}},800)};
 try{wakeRec.start()}catch(e){}}
+async function saveWake(){let d=await api("/api/settings/wake",{greeting:wakeGreet.value});localStorage.setItem("cm-wake",wakeGreet.value);wakeMsg.textContent=d.ok?"Saved. Say Checkmate and he'll say that.":(d.message||d.error)}
+wakeGreet.value=localStorage.getItem("cm-wake")||wakeGreet.value;
 let stream=null;
 async function share(){if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
 add("him","Screen share is blocked in this browser. On Android Chrome it may need the app installed / a newer Chrome. I cannot see your screen until share starts.");return}
