@@ -84,14 +84,14 @@ class H(http.server.SimpleHTTPRequestHandler):
                 c["used"]=True; c["used_by"]=screen; c["used_at"]=int(time.time())
                 s["users"][screen]={"name":name or c.get("name",""),"screen":screen,"role":c.get("role","friend"),
                     "entitlement":c.get("entitlement","friend tester"),"description":c.get("description",""),
-                    "blocked":False,"cancelled":False,"teacher":bool(c.get("teacher")),"created":int(time.time())}
+                    "blocked":False,"cancelled":False,"teacher":bool(c.get("teacher")),"greeting":c.get("greeting",""),"created":int(time.time())}
                 tok=secrets.token_urlsafe(32)
                 # one live session: kill old sessions for this user
                 s["sessions"]={k:v for k,v in s["sessions"].items() if v["screen"]!=screen}
                 s["sessions"][h(tok)]={"screen":screen,"at":int(time.time())}
                 save(STORE,s)
                 os.makedirs(os.path.join(ROOT,"memory","users",screen),exist_ok=True)
-                return self.send_json({"ok":True,"token":tok,"screen":screen,"role":s["users"][screen]["role"],"entitlement":s["users"][screen]["entitlement"]})
+                return self.send_json({"ok":True,"token":tok,"screen":screen,"role":s["users"][screen]["role"],"entitlement":s["users"][screen]["entitlement"],"greeting":s["users"][screen].get("greeting","")})
             if p=="/api/login":
                 screen=str(req.get("screen","")).strip(); code=str(req.get("code","")).strip().upper()
                 # returning login: original code hash must match a used code for this screen
@@ -144,12 +144,12 @@ class H(http.server.SimpleHTTPRequestHandler):
                 name=str(req.get("name","")).strip(); screen=str(req.get("screen","")).strip()
                 desc=str(req.get("description","")).strip(); ent=str(req.get("entitlement","friend tester")).strip()
                 role="owner" if req.get("role")=="owner" else "friend"
-                teacher=bool(req.get("teacher"))
+                teacher=bool(req.get("teacher")); greeting=str(req.get("greeting","")).strip()[:200]
                 if teacher and sum(1 for c in s["codes"].values() if c.get("teacher") and not c.get("revoked"))>=5:
                     return self.send_json({"ok":False,"error":"teacher_limit","message":"Teacher Mode is for exactly 5 friends Jerry picks. Revoke one first."},400)
                 code="CM-"+secrets.token_hex(3).upper()+"-"+secrets.token_hex(3).upper()
                 s["codes"][h(code)]={"name":name,"screen":screen,"description":desc,"entitlement":ent,"role":role,
-                    "used":False,"revoked":False,"teacher":teacher,"created":int(time.time())}
+                    "used":False,"revoked":False,"teacher":teacher,"greeting":greeting,"created":int(time.time())}
                 save(STORE,s)
                 return self.send_json({"ok":True,"code":code,"teacher":teacher,"name":name,"screen":screen,"description":desc,"entitlement":ent})
             if p=="/api/admin/users":

@@ -41,6 +41,7 @@ video{width:100%;border-radius:12px;background:#000}
 <input id="aDesc" placeholder="Description (example: free friend tester)">
 <input id="aEnt" placeholder="Entitlement" value="friend tester">
 <label class="small"><input type="checkbox" id="aTeacher" style="width:auto"> Teacher Mode (only 5 friends Jerry picks — he asks them to show him when he doesn't know yet)</label>
+<input id="aGreet" placeholder="Funny greeting line (optional, one person only)">
 <button onclick="makeCode()">Make code</button><p id="newCode" class="small"></p>
 <h3>People</h3><button class="alt" onclick="users()">Show people</button><div id="people" class="small"></div>
 <h3>Server settings — engine key</h3>
@@ -56,13 +57,13 @@ async function enter(d){if(!d.ok){gateMsg.textContent=d.message||d.error;return}
 gate.classList.add("hide");app.classList.remove("hide");who.textContent="Signed in: "+d.screen+" ("+d.role+")";
 if(role==="owner")admin.classList.remove("hide");let m=await api("/api/me");
 engine.textContent=m.engine_connected?"Engine connected — Checkmate answers live.":"Engine key not in server settings yet — questions save to his queue, no faked answers.";
-add("him","I'm Checkmate. Tell me what you need.")}
+add("him",d.greeting?d.greeting:"I'm Checkmate. Tell me what you need.")}
 async function redeem(){enter(await api("/api/redeem",{name:name.value,screen:screen.value,code:code.value}))}
 async function login(){enter(await api("/api/login",{screen:screen.value,code:code.value}))}
 function starter(t){job.value=t;ask()}
 async function ask(){let j=job.value.trim();if(!j)return;add("me",j);job.value="";add("him","Thinking…");
 let d=await api("/api/ask",{job:j});log.lastChild.textContent=d.message||d.error;speak(d.message||"")}
-async function makeCode(){let d=await api("/api/admin/code",{name:aName.value,screen:aScreen.value,description:aDesc.value,entitlement:aEnt.value,teacher:aTeacher.checked});
+async function makeCode(){let d=await api("/api/admin/code",{name:aName.value,screen:aScreen.value,description:aDesc.value,entitlement:aEnt.value,teacher:aTeacher.checked,greeting:aGreet.value});
 newCode.textContent=d.ok?("Code for "+d.name+" ("+d.screen+"): "+d.code+" — send only this code to them."):(d.message||d.error)}
 async function users(){let d=await api("/api/admin/users");people.innerHTML="";
 (d.users||[]).forEach(u=>{let p=document.createElement("p");p.textContent=u.screen+" — "+u.role+" — "+u.entitlement+(u.blocked?" BLOCKED":"")+(u.cancelled?" CANCELLED":"");
